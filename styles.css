@@ -132,3 +132,23 @@ button{font:inherit;color:inherit;cursor:pointer;outline:none}
 .sheet .row .pill{color:var(--ink)}
 @media (prefers-reduced-motion: reduce){ .band,.cur{transition:none} }
 @media (min-width:700px){ .kb{--kbh:min(28vh,240px)} .kb.two{--kbh:min(18vh,150px)} }
+
+/* ---------- syllabus ---------- */
+.today{text-align:center}
+.today .cardhead{text-align:left}
+.sess{display:flex;gap:6px}
+.sess i{width:12px;height:12px;border-radius:50%;background:#333}
+.sess i.on{background:var(--good);box-shadow:0 0 8px rgba(16,185,129,.7)}
+.lvbig{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:6px}
+.lvbig b{font-weight:900;font-size:76px;line-height:1;color:var(--sky);text-shadow:0 0 28px rgba(56,189,248,.5)}
+.lvbig small{font-weight:900;font-size:11px;letter-spacing:2px;color:var(--muted)}
+.today .lvname{display:block;text-align:center;margin-top:4px;color:var(--ink)}
+.ladder i{background:linear-gradient(90deg,var(--sky) calc(var(--f,0)*100%),var(--line) 0)}
+.how{color:var(--muted);font-size:13px;margin:12px 0 0}
+.pips{display:inline-flex;gap:4px;vertical-align:middle;margin-right:4px}
+.pips i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--amber)}
+.pips i.on{background:var(--amber)}
+.pill.full{width:100%;margin-top:12px;color:var(--sky);border-color:var(--sky)}
+.test.first{border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 0 24px rgba(251,191,36,.18)}
+.test.first .pill.full{background:var(--amber);border-color:var(--amber);color:#000}
+.today .go{margin-top:14px}

@@ -4,56 +4,49 @@
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 
-/* ---------------- saved state ---------------- */
-const KEY="sight-read-v2";
-const DEF={level:1,bpm:null,mark:0,count:1,fade:true,edge:false,vib:false,click:false,sound:false,log:[]};
+/* ---------------- syllabus ----------------
+   40 levels: each of the generator's 10 kinds of piece in 4 tempo steps (80%, 90%, 100%, 110% of its tempo).
+   Every day: a session of 5 reads at your level. Two reads in a row at 85%+ move you up a level,
+   two in a row under 60% move you down. The test (in the spirit of Piano Marvel's SASR) climbs the levels
+   two at a time, each piece read once, and stops at the first read under 80%. */
+const KEY="sight-read-v3";
+const MAXL=40, STAGE=[.8,.9,1,1.1], READS=5, PASS=80, UP=85, DOWN=60;
+const kindOf=L=>Math.ceil(L/4), bpmOf=L=>Math.round(SR_LEVELS[kindOf(L)].bpm*STAGE[(L-1)%4]);
+const DEF={lvl:1,up:0,down:0,days:{},tests:[],count:1,fade:true,edge:false,vib:false,click:false,sound:false};
 let S=(()=>{ try{ return {...DEF,...JSON.parse(localStorage.getItem(KEY)||"{}")}; }catch(e){ return {...DEF}; } })();
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} };
 const dayKey=(t=Date.now())=>{ const d=new Date(t); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
-const levelBpm=l=>SR_LEVELS[l].bpm;
-const curBpm=()=>S.bpm||levelBpm(S.level);
+const today=()=>S.days[dayKey()]||{start:S.lvl,reads:[]};
+const touchToday=()=>S.days[dayKey()]||(S.days[dayKey()]={start:S.lvl,reads:[]});
+function streak(){ let n=0; const t=new Date(); const has=d=>((S.days[dayKey(d)]||{}).reads||[]).length>=READS;
+  if(!has(t)) t.setDate(t.getDate()-1); while(has(t)){ n++; t.setDate(t.getDate()-1); } return n; }
 
 /* ---------------- home ---------------- */
 function renderHome(){
-  $("#lvNum").textContent=S.level; $("#lvName").textContent=SR_LEVELS[S.level].name;
-  $("#lvDown").disabled=S.level<=1; $("#lvUp").disabled=S.level>=SR_MAX;
-  $("#ladder").innerHTML=Array.from({length:SR_MAX},(_,i)=>`<i class="${i+1===S.level?"on":i+1<S.level?"done":""}"></i>`).join("");
-  $("#bpmNum").textContent=curBpm();
-  const d=levelBpm(S.level); $("#bpmReset").hidden=!S.bpm||S.bpm===d;
-  $("#bpmHint").textContent=S.bpm&&S.bpm!==d?`LEVEL ${S.level} READS AT ${d}`:"BEATS PER MINUTE";
+  const d=today(), n=d.reads.length;
+  $("#lvNum").textContent=S.lvl; $("#lvName").textContent=`${SR_LEVELS[kindOf(S.lvl)].name} · ♩ = ${bpmOf(S.lvl)}`;
+  $("#ladder").innerHTML=Array.from({length:10},(_,i)=>{ const f=Math.max(0,Math.min(4,S.lvl-i*4)); return `<i style="--f:${f/4}"></i>`; }).join("");
+  $("#sessDots").innerHTML=Array.from({length:READS},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("");
+  $("#upHint").innerHTML=S.lvl>=MAXL?"Top level. Keep it sharp.":`<span class="pips">${[0,1].map(i=>`<i class="${i<S.up?"on":""}"></i>`).join("")}</span> Two reads in a row at ${UP}%+ moves you up a level.`;
+  $("#sessBtn").textContent=n===0?"START TODAY'S SESSION":n<READS?`CONTINUE · ${n}/${READS}`:"ONE MORE READ";
+  const last=S.tests[S.tests.length-1];
+  $("#testLast").textContent=last?`LAST: LEVEL ${last.lvl} · ${new Date(last.t).toLocaleDateString(undefined,{month:"short",day:"numeric"})}`:"";
+  $("#testCard").classList.toggle("first",!last); $("#testBtn").textContent=last?"TAKE THE TEST":"FIND MY LEVEL";
   $$("#countSeg button").forEach(b=>b.classList.toggle("on",+b.dataset.v===S.count));
   $("#optFade").checked=S.fade; $("#optEdge").checked=S.edge; $("#optVib").checked=S.vib; $("#optClick").checked=S.click;
   $("#vibRow").hidden=!("vibrate" in navigator);
   $("#soundBtn").textContent=S.sound?"🔊 KEY SOUNDS":"🔇 KEY SOUNDS";
-  const today=dayKey(), days=new Set(S.log.map(e=>e.d)); const n=S.log.filter(e=>e.d===today).length;
-  let streak=0; const t=new Date(); if(!days.has(dayKey(t))) t.setDate(t.getDate()-1); while(days.has(dayKey(t))){ streak++; t.setDate(t.getDate()-1); }
-  const best=S.log.filter(e=>e.l===S.level).reduce((a,e)=>Math.max(a,e.p),-1);
-  $("#stats").innerHTML=`<span class="chip"><b>${n}</b> TODAY</span>`+(streak?`<span class="chip"><b>${streak}</b>-DAY STREAK</span>`:"")+(best>=0?`<span class="chip">LEVEL BEST <b>${best}%</b></span>`:"");
-  renderSuggest();
+  const st=streak(), gained=S.lvl-d.start;
+  $("#stats").innerHTML=`<span class="chip"><b>${Math.min(n,READS)}/${READS}</b> TODAY</span>`+(st?`<span class="chip"><b>${st}</b>-DAY STREAK</span>`:"")+(gained?`<span class="chip">${gained>0?"UP":"DOWN"} <b>${Math.abs(gained)}</b> TODAY</span>`:"");
 }
-/* Three reads of 90% or more at this level and tempo offers the next level; two under 60% offers a slower tempo. */
-function advice(){
-  const mine=S.log.slice(S.mark||0).filter(e=>e.l===S.level); const last=mine.slice(-3);
-  if(S.level<SR_MAX&&last.length===3&&last.every(e=>e.p>=90&&e.b>=levelBpm(S.level))) return {msg:`Three reads over 90%. Ready for level ${S.level+1}?`,act:"up",label:`GO TO LEVEL ${S.level+1}`};
-  const l2=mine.slice(-2);
-  if(l2.length===2&&l2.every(e=>e.p<60)){ const slower=Math.max(30,curBpm()-8); if(slower<curBpm()) return {msg:`Two tough reads. Try it at ♩ = ${slower} and keep going no matter what.`,act:"slow",label:"SLOW DOWN",bpm:slower}; }
-  return null;
-}
-function renderSuggest(){ const a=advice(), el=$("#suggest"); el.hidden=!a; if(!a) return;
-  el.innerHTML=`${a.msg}<button id="sugBtn">${a.label}</button>`; $("#sugBtn").onclick=()=>applyAdvice(a); }
-function applyAdvice(a){ if(a.act==="up"){ S.level++; S.bpm=null; } else if(a.act==="slow") S.bpm=a.bpm; S.mark=S.log.length; save(); renderHome(); }
-
-$("#lvDown").onclick=()=>{ if(S.level>1){ S.level--; S.bpm=null; S.mark=S.log.length; save(); renderHome(); } };
-$("#lvUp").onclick=()=>{ if(S.level<SR_MAX){ S.level++; S.bpm=null; S.mark=S.log.length; save(); renderHome(); } };
-const setBpm=v=>{ v=Math.max(30,Math.min(200,v)); S.bpm=v===levelBpm(S.level)?null:v; S.mark=S.log.length; save(); renderHome(); };
-$("#bpmDown").onclick=()=>setBpm(curBpm()-4);
-$("#bpmUp").onclick=()=>setBpm(curBpm()+4);
-$("#bpmReset").onclick=()=>{ S.bpm=null; save(); renderHome(); };
 $$("#countSeg button").forEach(b=>b.onclick=()=>{ S.count=+b.dataset.v; save(); renderHome(); });
 for(const [id,k] of [["#optFade","fade"],["#optEdge","edge"],["#optVib","vib"],["#optClick","click"]])
   $(id).onchange=e=>{ S[k]=e.target.checked; save(); if(k==="vib"&&S.vib) try{ navigator.vibrate(20); }catch(_){} if(k==="click"&&S.click) tick(true); };
 $("#soundBtn").onclick=()=>{ S.sound=!S.sound; save(); renderHome(); if(S.sound) tone(72); };
-$("#newRead").onclick=()=>openRead(String(Date.now()));
+let M={mode:"session"}; // what the current read is part of: today's session or the test
+$("#sessBtn").onclick=()=>{ M={mode:"session"}; openRead(S.lvl); };
+$("#testBtn").onclick=()=>{ const start=S.tests.length?Math.max(1,S.lvl-6):1;
+  M={mode:"test",start,lv:start,passed:0,reads:[],before:S.lvl}; openRead(start); };
 
 /* ---------------- sound (all optional) ---------------- */
 let ac=null;
@@ -75,12 +68,15 @@ async function getOSMD(){ if(osmdLib) return osmdLib; for(const u of OSMD_URLS){
 const R={ osmd:null, piece:null, bars:[], evs:[], groups:new Map(), total:0, bpm:60, phase:"idle", t0:0, lastBeat:null, lastBar:-1, raf:0, width:0, wrong:0 };
 const W=.5; // how far (in beats) a tap may be from the written note and still count
 
-async function openRead(seed){
+async function openRead(lv){
   stopRun();
   if($("#read").hidden){ $("#home").hidden=true; $("#read").hidden=false; history.pushState({read:1},""); }
-  const c=srCompose(S.level,seed); R.bpm=curBpm();
-  R.piece={seed,xml:c.xml,title:`LEVEL ${S.level} · ${SR_NAME[c.fifths]} MAJOR`,level:S.level};
-  $("#rTitle").textContent=R.piece.title; $("#rSub").textContent=` · ♩ = ${R.bpm} · ${SR_LEVELS[S.level].name}`;
+  const c=srCompose(kindOf(lv),String(Date.now())+Math.random()); R.bpm=bpmOf(lv);
+  R.piece={xml:c.xml,level:lv};
+  const n=today().reads.length;
+  $("#rTitle").textContent=M.mode==="test"?`TEST · LEVEL ${lv}`:`READ ${Math.min(n+1,99)}${n<READS?`/${READS}`:""} · LEVEL ${lv}`;
+  $("#rSub").textContent=` · ♩ = ${R.bpm} · ${SR_NAME[c.fifths]} major · ${SR_LEVELS[kindOf(lv)].name}`;
+  $("#restartBtn").hidden=M.mode==="test"; // a test piece is read once
   await draw();
 }
 async function draw(){
@@ -223,19 +219,42 @@ function frame(){
 function stopRun(){ cancelAnimationFrame(R.raf); R.phase="idle"; holdWake(false); $("#doneScrim").hidden=true; }
 function finish(){ cancelAnimationFrame(R.raf); sweepMisses(1e9); if(S.fade) fadeBar(R.bars.length-1); R.phase="done"; holdWake(false);
   $("#cur").classList.remove("on"); setBeats(Math.round(R.bars[R.bars.length-1].len),-1); $("#prompt").textContent=""; live();
-  const t=tally(); const e={d:dayKey(),l:R.piece.level,b:R.bpm,p:t.score}; S.log.push(e); if(S.log.length>3000) S.log=S.log.slice(-3000); save();
-  $("#resPct").textContent=t.score+"%"; $("#resNotes").textContent=`${t.hit}/${t.all}`; $("#resTime").textContent=t.hit?Math.round(100*t.onTime/t.hit)+"%":"—"; $("#resWrong").textContent=R.wrong;
-  const a=advice();
-  $("#afterMsg").textContent=a?a.msg:t.score>=90?"Clean read. On to the next one.":t.score>=70?"Good. Look a beat ahead and let the pulse pull you through.":"Keep going even when you miss. Skip notes rather than stop.";
-  $("#nextBtn").textContent=a&&a.act==="up"?`LEVEL ${S.level+1}`:a&&a.act==="slow"?`NEXT AT ♩ = ${a.bpm}`:"NEXT READ";
-  $("#nextBtn").onclick=()=>{ if(a) applyAdvice(a); openRead(String(Date.now())); };
-  $("#paper").scrollTo({top:0,behavior:"smooth"}); setTimeout(()=>{ if(R.phase==="done") $("#doneScrim").hidden=false; },900); }
+  const t=tally(), lv=R.piece.level, pulse=t.hit?Math.round(100*t.onTime/t.hit)+"%":"—";
+  const rows=[[`${t.hit}/${t.all}`,"NOTES RIGHT"],[pulse,"ON THE PULSE"],[R.wrong,"WRONG KEYS"]];
+  if(M.mode==="test") return testStep(t,rows);
+  // today's session: the level moves on its own
+  const d=touchToday(); d.reads.push({l:lv,p:t.score,t:Date.now()}); let msg;
+  if(t.score>=UP){ S.up++; S.down=0; } else if(t.score<DOWN){ S.down++; S.up=0; } else { S.up=0; S.down=0; }
+  if(S.up>=2&&S.lvl<MAXL){ S.lvl++; S.up=0; msg=`LEVEL UP! Level ${S.lvl}${kindOf(S.lvl)!==kindOf(lv)?`: ${SR_LEVELS[kindOf(S.lvl)].name}`:`, ♩ = ${bpmOf(S.lvl)}`}.`; }
+  else if(S.down>=2&&S.lvl>1){ S.lvl--; S.down=0; msg=`Back to level ${S.lvl} to firm it up.`; }
+  else msg=t.score>=UP?(S.up?"One more like that and you level up.":"Clean read."):t.score>=DOWN?"Good. Look a beat ahead and let the pulse pull you through.":"Keep going even when you miss. Skip notes rather than stop.";
+  save(); const n=d.reads.length;
+  sheet({lbl:n<=READS?`READ ${n} OF ${READS}`:"EXTRA READ",big:t.score+"%",rows,msg,
+    next:n===READS?["SESSION DONE",()=>sessionDone()]:[n<READS?`NEXT · ${n+1}/${READS}`:"ONE MORE",()=>openRead(S.lvl)]}); }
+function sessionDone(){ const d=today(), avg=Math.round(d.reads.slice(0,READS).reduce((a,r)=>a+r.p,0)/READS), g=S.lvl-d.start;
+  sheet({lbl:"TODAY'S SESSION COMPLETE",big:`LEVEL ${S.lvl}`,rows:[[avg+"%","AVERAGE"],[(g>0?"+":"")+g,"LEVELS TODAY"],[streak(),"DAY STREAK"]],
+    msg:g>0?"You moved up today. Same time tomorrow.":g<0?"A tougher day. Tomorrow's reads start where you are now.":"Holding steady. Tomorrow's reads start here.",
+    next:["ONE MORE READ",()=>openRead(S.lvl)],delay:0}); }
+/* The test climbs two levels per piece until a read falls below 80%. */
+function testStep(t,rows){ M.reads.push({l:M.lv,p:t.score}); const pass=t.score>=PASS;
+  if(pass) M.passed=M.lv;
+  if(pass&&M.lv<MAXL){ const nx=Math.min(MAXL,M.lv+2);
+    return sheet({lbl:`TEST · LEVEL ${M.lv}`,big:t.score+"%",rows,msg:`Passed. Next: level ${nx}.`,next:[`LEVEL ${nx}`,()=>{ M.lv=nx; openRead(nx); }]}); }
+  const result=M.passed||Math.max(1,M.start-2);
+  S.lvl=result; S.up=0; S.down=0; S.tests.push({t:Date.now(),lvl:result}); touchToday().start=Math.min(touchToday().start,result); save();
+  sheet({lbl:pass?"TEST COMPLETE · TOP LEVEL":`TEST · LEVEL ${M.lv} · ${t.score}%`,big:`LEVEL ${result}`,
+    rows:[[M.reads.length,"PIECES READ"],[M.passed||"—","LAST PASSED"],[M.before,"BEFORE"]],
+    msg:`Your daily sessions now start at level ${result}: ${SR_LEVELS[kindOf(result)].name}, ♩ = ${bpmOf(result)}.`,
+    next:["START A SESSION",()=>{ M={mode:"session"}; openRead(S.lvl); }]}); }
+function sheet(o){ $("#doneH").textContent=o.lbl; $("#resPct").textContent=o.big;
+  $("#resRow").innerHTML=o.rows.map(([v,k])=>`<div><b>${v}</b><small>${k}</small></div>`).join(""); $("#afterMsg").textContent=o.msg;
+  $("#nextBtn").textContent=o.next[0]; $("#nextBtn").onclick=()=>{ $("#doneScrim").hidden=true; o.next[1](); };
+  $("#paper").scrollTo({top:0,behavior:"smooth"}); setTimeout(()=>{ if(R.phase==="done") $("#doneScrim").hidden=false; },o.delay??900); }
 
 $("#goBtn").onclick=start;
 $("#restartBtn").onclick=()=>{ if(R.phase!=="idle") ready(); };
-$("#againBtn").onclick=ready;
+$("#quitBtn").onclick=()=>history.back();
 $("#backBtn").onclick=()=>history.back();
-$("#homeBtn").onclick=()=>history.back();
 window.addEventListener("popstate",()=>{ if(!$("#read").hidden) goHome(); });
 function goHome(){ stopRun(); $("#read").hidden=true; $("#home").hidden=false; renderHome(); }
 document.addEventListener("visibilitychange",()=>{ if(document.hidden&&(R.phase==="count"||R.phase==="play")) ready(); });

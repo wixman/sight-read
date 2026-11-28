@@ -12,7 +12,7 @@ const SR_LEVELS=[
  {name:"Wider range, dotted rhythms",     bpm:66, bars:8, hands:"intervals",keys:[0,1,-1,2,-2], rhy:"dotted", step:.55, wide:true},
  {name:"Swing, chromatic notes, chord symbols", bpm:72, bars:8, hands:"shell",keys:[0,1,-1,-2], rhy:"swing", step:.6, wide:true, swing:true, chromatic:.12},
  {name:"Jazz lines over ii–V–I",          bpm:80, bars:8, hands:"guide",keys:[0,-1,-2,-3,1,2], rhy:"swing8", step:.6, wide:true, swing:true, chromatic:.22, jazz:true},
- {name:"Two-hand comping",                bpm:88, bars:8, hands:"comp",keys:[0,-1,-2,-3,1,2,-4,3], rhy:"comp", swing:true, jazz:true}
+ {name:"Comping rhythms over chord symbols",                bpm:88, bars:8, hands:"comp",keys:[0,-1,-2,-3,1,2,-4,3], rhy:"comp", swing:true, jazz:true}
 ];
 const SR_MAX=SR_LEVELS.length-1;
 function srRng(seed){ let s=0; for(const c of String(seed)) s=(s*31+c.charCodeAt(0))>>>0; s=s||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
@@ -64,7 +64,7 @@ function srXML(sc){ // sc: {title, fifths, beats, bars:[{ch, rh:[{m:[...],d,tie}
   return x+`</part></score-partwise>`; }
 /* ---- composing one read ---- */
 function srCompose(level,seed){ const r=srRng(seed), L=SR_LEVELS[level];
-  const fifths=L.keys?srPick(r,L.keys):0, beats=L.waltz&&r()<.45?3:4, nb=L.bars, tonic=SR_TONIC[fifths];
+  const fifths=L.keys?srPick(r,L.keys):0, beats=L.waltz&&r()<.45?3:4, nb=Math.min(L.bars,4), tonic=SR_TONIC[fifths];
   const rest=d=>({m:[],d}), whole=beats*2;
   const bars=[]; const fit=(arr)=>arr;
   const rhT=tonic<60?tonic+12:tonic>69?tonic-12:tonic, lhT=rhT-12; // tonic for the right hand in octave 4, left hand an octave lower
@@ -114,5 +114,12 @@ function srCompose(level,seed){ const r=srRng(seed), L=SR_LEVELS[level];
         [{m:[c.root+c.third-(c.root+c.third>=58?12:0),c.root+c.sev-(c.root+c.sev>=62?12:0)].sort((a,b)=>a-b),d:8}];
       bars.push({rh,lh,ch:[{at:0,sym:c.sym}]}); }
     title=`Level ${level} · ${SR_NAME[fifths]} major`; }
+  srTwoMax(bars);
   return {xml:srXML({title,fifths,beats,bpm:L.bpm,bars}),title,bpm:L.bpm,swing:!!L.swing,level,fifths}; }
 function degOf(m,tonic){ const d=m-tonic, oct=Math.floor(d/12), pc=((d%12)+12)%12; const i=MAJ.indexOf(pc); return oct*7+(i<0?MAJ.findIndex(x=>x>pc)-1:i); }
+
+/* Sight Read: on a phone keyboard you can only tap two notes at once, so each hand plays one note at a time:
+   the left hand keeps the lowest note of a chord (the root or guide tone), the right hand the top note (the melody). */
+function srTwoMax(bars){ for(const b of bars){
+  for(const n of b.lh||[]) if(n.m&&n.m.length>1) n.m=[Math.min(...n.m)];
+  for(const n of b.rh||[]) if(n.m&&n.m.length>1) n.m=[Math.max(...n.m)]; } }

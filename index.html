@@ -14,7 +14,7 @@
 <title>Sight Read</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="./styles.css?v=3">
+<link rel="stylesheet" href="./styles.css?v=4">
 </head>
 <body>
 
@@ -27,23 +27,19 @@
   <p class="tag">Read it once. Play it on the keys. Follow the pulse.</p>
   <div class="stats" id="stats"></div>
 
-  <section class="card">
-    <div class="cardhead"><span class="lbl">LEVEL</span><span class="lvname" id="lvName"></span></div>
-    <div class="stepper">
-      <button class="step" id="lvDown" aria-label="Easier level">−</button>
-      <div class="val"><b id="lvNum">1</b><small>OF 10</small></div>
-      <button class="step" id="lvUp" aria-label="Harder level">+</button>
-    </div>
+  <section class="card today">
+    <div class="cardhead"><span class="lbl">TODAY'S SESSION</span><span class="sess" id="sessDots"></span></div>
+    <div class="lvbig"><small>LEVEL</small><b id="lvNum">1</b><small>OF 40</small></div>
+    <div class="lvname" id="lvName"></div>
     <div class="ladder" id="ladder" aria-hidden="true"></div>
+    <p class="how" id="upHint"></p>
+    <button class="go" id="sessBtn">START TODAY'S SESSION</button>
   </section>
 
-  <section class="card">
-    <div class="cardhead"><span class="lbl">TEMPO</span><button class="link" id="bpmReset" hidden>LEVEL DEFAULT</button></div>
-    <div class="stepper">
-      <button class="step" id="bpmDown" aria-label="Slower">−</button>
-      <div class="val"><b><span class="q">♩</span> = <span id="bpmNum">60</span></b><small id="bpmHint">BEATS PER MINUTE</small></div>
-      <button class="step" id="bpmUp" aria-label="Faster">+</button>
-    </div>
+  <section class="card test" id="testCard">
+    <div class="cardhead"><span class="lbl">SIGHT READING TEST</span><span class="lvname" id="testLast"></span></div>
+    <p class="how">Short pieces that get harder step by step, in the spirit of SASR. Read each one once. The test ends when a read scores under 80%, and the last one you passed sets your level.</p>
+    <button class="pill wide full" id="testBtn">TAKE THE TEST</button>
   </section>
 
   <section class="card opts">
@@ -56,8 +52,6 @@
     <label class="opt"><span>Click on each beat<small>Off by default</small></span><input type="checkbox" id="optClick"><i class="sw"></i></label>
   </section>
 
-  <p class="suggest" id="suggest" hidden></p>
-  <button class="go" id="newRead">NEW READ</button>
 </main>
 
 <!-- ============ Reading ============ -->
@@ -94,21 +88,20 @@
   <div class="sheet" role="dialog" aria-labelledby="doneH">
     <div class="lbl" id="doneH">READ COMPLETE</div>
     <div class="big" id="resPct">0%</div>
-    <div class="resrow">
+    <div class="resrow" id="resRow">
       <div><b id="resNotes">0/0</b><small>NOTES RIGHT</small></div>
       <div><b id="resTime">0%</b><small>ON THE PULSE</small></div>
       <div><b id="resWrong">0</b><small>WRONG KEYS</small></div>
     </div>
     <p id="afterMsg"></p>
     <div class="row">
-      <button class="pill wide" id="againBtn">READ IT AGAIN</button>
-      <button class="go" id="nextBtn">NEXT READ</button>
+      <button class="pill wide" id="quitBtn">QUIT</button>
+      <button class="go" id="nextBtn">NEXT</button>
     </div>
-    <button class="link" id="homeBtn">BACK TO LEVELS</button>
   </div>
 </div>
 
-<script src="./generator.js?v=3"></script>
-<script src="./app.js?v=3"></script>
+<script src="./generator.js?v=4"></script>
+<script src="./app.js?v=4"></script>
 </body>
 </html>
