@@ -72,7 +72,7 @@ async function openRead(lv){
   stopRun();
   if($("#read").hidden){ $("#home").hidden=true; $("#read").hidden=false; history.pushState({read:1},""); }
   const c=srCompose(kindOf(lv),String(Date.now())+Math.random()); R.bpm=bpmOf(lv);
-  R.piece={xml:c.xml,level:lv};
+  R.piece={xml:c.xml,level:lv,hands:c.hands};
   const n=today().reads.length;
   $("#rTitle").textContent=M.mode==="test"?`TEST · LEVEL ${lv}`:`READ ${Math.min(n+1,99)}${n<READS?`/${READS}`:""} · LEVEL ${lv}`;
   $("#rSub").textContent=` · ♩ = ${R.bpm} · ${SR_NAME[c.fifths]} major · ${SR_LEVELS[kindOf(lv)].name}`;
@@ -140,19 +140,26 @@ function follow(b){ const p=$("#paper"), target=Math.max(0,b.top-24); if(Math.ab
 
 /* ---------------- the keyboard ---------------- */
 const BLACK=new Set([1,3,6,8,10]);
+/* One octave per row, so the keys stay big enough for thumbs in portrait. The generator keeps each hand inside
+   an octave; each hand gets its own row (right hand above, left hand below), or a single row when both fit in one. */
+function octaveRow(lo,hi){ // 8 white keys (13 keys) holding lo..hi, starting on C when it can, then F or G
+  const pc=s=>((s%12)+12)%12, starts=[]; for(let s=hi-12;s<=lo;s++) if(!BLACK.has(pc(s))) starts.push(s);
+  const pref=s=>[0,5,7].indexOf(pc(s)), ok=starts.filter(s=>pref(s)>=0).sort((a,b)=>pref(a)-pref(b));
+  if(ok.length) return [ok[0],ok[0]+12]; if(starts.length) return [starts[0],starts[0]+12];
+  return [lo-1,hi+1]; } // an octave from a black key to a black key: add the white key either side
 function buildKeyboard(){
-  const ms=R.evs.flatMap(e=>e.notes.map(n=>n.m)); let lo=ms.length?Math.min(...ms):60, hi=ms.length?Math.max(...ms):72;
-  lo=lo-((lo%12)+12)%12; hi=hi+(11-((hi%12)+12)%12); // whole octaves, C to B
+  const ms=R.evs.flatMap(e=>e.notes.map(n=>n.m)), all=ms.length?[Math.min(...ms),Math.max(...ms)]:[60,72];
+  const hs=R.piece.hands||{}, ranges=[hs.rh,hs.lh].filter(Boolean);
+  const rows=all[1]-all[0]<=12?[octaveRow(...all)]:ranges.length?ranges.map(r=>octaveRow(r[0],r[1])):[[all[0],all[1]]];
   const whites=(a,b)=>{ let n=0; for(let m=a;m<=b;m++) if(!BLACK.has(m%12)) n++; return n; };
-  const rows=whites(lo,hi)>15&&lo<60&&hi>=60?[[60,hi],[lo,59]]:[[lo,hi]]; // too wide for a phone: treble keys above, bass keys below
-  $("#kbs").innerHTML=rows.map(([a,b])=>{ const n=whites(a,b), ww=100/n; let wi=0, h="";
+  $("#kbs").innerHTML=rows.map(([a,b],ri)=>{ const n=whites(a,b), ww=100/n; let wi=0, h="";
     for(let m=a;m<=b;m++){ if(BLACK.has(m%12)){ h+=`<button class="b" data-m="${m}" aria-label="${noteName(m)}" style="left:${(wi*ww-ww*.31).toFixed(3)}%;width:${(ww*.62).toFixed(3)}%"></button>`; }
-      else { h+=`<button class="w" data-m="${m}" aria-label="${noteName(m)}">${m%12===0?`<span class="${m===60?"mc":""}">C${m/12-1}</span>`:""}</button>`; wi++; } }
-    return `<div class="kb${rows.length>1?" two":""}">${h}</div>`; }).join("");
+      else { h+=`<button class="w" data-m="${m}" aria-label="${noteName(m)}">${m%12===0||m===a?`<span class="${m===60?"mc":""}">${noteName(m)}</span>`:""}</button>`; wi++; } }
+    const tag=rows.length>1?`<em class="hand">${ri?"LH":"RH"}</em>`:"";
+    return `<div class="kb${rows.length>1?" two":""}">${tag}${h}</div>`; }).join("");
 }
 const noteName=m=>["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"][m%12]+(Math.floor(m/12)-1);
-const keyEl=m=>$(`.kb [data-m="${m}"]`);
-function flashKey(m,cls){ const k=keyEl(m); if(!k) return; k.classList.remove("ok","no"); void k.offsetWidth; k.classList.add(cls); clearTimeout(k._t); k._t=setTimeout(()=>k.classList.remove(cls),260); }
+function flashKey(m,cls){ for(const k of $$(`.kb [data-m="${m}"]`)){ k.classList.remove("ok","no"); void k.offsetWidth; k.classList.add(cls); clearTimeout(k._t); k._t=setTimeout(()=>k.classList.remove(cls),260); } }
 const held=new Map();
 $("#kbs").addEventListener("pointerdown",e=>{ const k=e.target.closest(".kb [data-m]"); if(!k) return; e.preventDefault();
   const m=+k.dataset.m; held.set(e.pointerId,k); k.classList.add("down"); if(S.sound) tone(m); press(m); });

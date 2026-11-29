@@ -1,7 +1,7 @@
 /* Offline support. The app's own files are fetched from the network first, so an update always arrives
    whole (never new HTML with an old stylesheet); the cache is only used when offline. */
-const CACHE="sight-read-v4";
-const CORE=["./","./index.html","./styles.css?v=4","./generator.js?v=4","./app.js?v=4","./manifest.json","./icon.svg",
+const CACHE="sight-read-v5";
+const CORE=["./","./index.html","./styles.css?v=5","./generator.js?v=5","./app.js?v=5","./manifest.json","./icon.svg",
   "https://cdn.jsdelivr.net/npm/opensheetmusicdisplay@1.8.9/build/opensheetmusicdisplay.min.js"];
 self.addEventListener("install",e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).catch(()=>{})); self.skipWaiting(); });
 self.addEventListener("activate",e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
