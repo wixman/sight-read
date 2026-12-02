@@ -101,7 +101,6 @@ button{font:inherit;color:inherit;cursor:pointer;outline:none}
 .kbs{display:flex;flex-direction:column;gap:8px}
 .kb{position:relative;display:flex;width:100%;height:var(--kbh,min(30vh,230px));touch-action:none}
 .kb.two{--kbh:min(17vh,130px)}
-.kb .hand{position:absolute;left:5px;top:5px;z-index:3;font-style:normal;font-size:9px;font-weight:900;letter-spacing:1px;color:#999;pointer-events:none}
 .kb .w{flex:1;height:100%;border:1px solid rgba(0,0,0,.4);border-radius:0 0 7px 7px;padding:0;background:linear-gradient(to bottom,#fff 0%,#f4f4f4 85%,#cfcfcf 100%);position:relative;touch-action:none}
 .kb .b{position:absolute;top:0;height:62%;z-index:2;border:1px solid #000;border-radius:0 0 5px 5px;padding:0;background:linear-gradient(to bottom,#444 0%,#222 10%,#000 100%);touch-action:none}
 .kb .w.down{background:linear-gradient(to bottom,#bae6fd,#7dd3fc)}
@@ -110,7 +109,7 @@ button{font:inherit;color:inherit;cursor:pointer;outline:none}
 .kb .b.ok{background:linear-gradient(to bottom,#34d399,#059669)}
 .kb .w.no{background:linear-gradient(to bottom,#fecaca,#f87171)}
 .kb .b.no{background:linear-gradient(to bottom,#f87171,#b91c1c)}
-.kb .w span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;font-weight:900;color:#999;pointer-events:none}
+.kb .w span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:900;color:#999;pointer-events:none}
 .kb .w span.mc{color:var(--sky-deep)}
 .startbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(70%,320px);margin:0;z-index:5}
 .startbtn:active{transform:translate(-50%,calc(-50% + 4px))}

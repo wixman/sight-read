@@ -115,8 +115,7 @@ function srCompose(level,seed){ const r=srRng(seed), L=SR_LEVELS[level];
       bars.push({rh,lh,ch:[{at:0,sym:c.sym}]}); }
     title=`Level ${level} · ${SR_NAME[fifths]} major`; }
   srTwoMax(bars);
-  const hands={rh:srOneOctave(bars,"rh"),lh:srOneOctave(bars,"lh")};
-  return {xml:srXML({title,fifths,beats,bpm:L.bpm,bars}),title,bpm:L.bpm,swing:!!L.swing,level,fifths,hands}; }
+  return {xml:srXML({title,fifths,beats,bpm:L.bpm,bars}),title,bpm:L.bpm,swing:!!L.swing,level,fifths}; }
 function degOf(m,tonic){ const d=m-tonic, oct=Math.floor(d/12), pc=((d%12)+12)%12; const i=MAJ.indexOf(pc); return oct*7+(i<0?MAJ.findIndex(x=>x>pc)-1:i); }
 
 /* Sight Read: on a phone keyboard you can only tap two notes at once, so each hand plays one note at a time:
@@ -124,13 +123,3 @@ function degOf(m,tonic){ const d=m-tonic, oct=Math.floor(d/12), pc=((d%12)+12)%1
 function srTwoMax(bars){ for(const b of bars){
   for(const n of b.lh||[]) if(n.m&&n.m.length>1) n.m=[Math.min(...n.m)];
   for(const n of b.rh||[]) if(n.m&&n.m.length>1) n.m=[Math.max(...n.m)]; } }
-
-/* Sight Read is played on a phone in portrait, so each hand stays inside one octave (13 keys, e.g. C to C).
-   Pick the octave window that already holds the most of the hand's notes (nearest the middle of its range on a tie)
-   and move any note outside it up or down an octave into it. Returns the hand's [lowest, highest] note, or null. */
-function srOneOctave(bars,hand){ const ns=bars.flatMap(b=>(b[hand]||[]).filter(n=>n.m&&n.m.length));
-  if(!ns.length) return null; const ms=ns.map(n=>n.m[0]), lo=Math.min(...ms), hi=Math.max(...ms), mid=(lo+hi)/2;
-  let best=lo, bc=-1, bd=1e9;
-  for(let w=hi-12;w<=lo+12;w++){ const c=ms.filter(m=>m>=w&&m<=w+12).length, d=Math.abs(w+6-mid); if(c>bc||(c===bc&&d<bd)){ best=w; bc=c; bd=d; } }
-  for(const n of ns) n.m=n.m.map(m=>{ while(m<best) m+=12; while(m>best+12) m-=12; return m; });
-  const out=ns.map(n=>n.m[0]); return [Math.min(...out),Math.max(...out)]; }

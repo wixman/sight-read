@@ -7,8 +7,8 @@ A mobile sight reading trainer. Every read is a fresh, short piano piece compose
 - **Sight reading test**, in the spirit of Piano Marvel's SASR: pieces get harder two levels at a time, each is read once, and the test stops at the first read under 80%. The last level passed becomes your level. New players take it to find their level.
 - **Two notes at most**: each hand plays one note at a time (the left hand keeps the bass note of a chord, the right hand the top note), so everything can be played with two thumbs.
 - **Visual pulse**: an amber cursor glides through the score at the tempo, the current bar is highlighted, the beat lights flash on every beat, and a big count-in shows before bar 1. Optional: fade played bars, flash the screen edges, buzz (Android) or click on each beat.
-- **One-octave keyboard**, made for a phone in portrait: every piece keeps each hand inside one octave, so each row is just 13 keys (usually C to C) with keys big enough for thumbs. When the hands need different octaves, the right hand's row (RH) sits above the left hand's (LH).
-- **Scoring**: a tap counts when it's the right key within half a beat of the written note. Notes turn green (on the pulse), amber (a bit early or late) or red (missed); wrong keys lower the score.
+- **One-octave keyboard**, made for a phone in portrait: a single row of 12 big keys, C to B, for every level. Each key stands for its note in every octave on both clefs, so the C key plays a treble C or a bass C, and one tap plays a note written in both hands at once. It trains reading note names off the staff rather than exact octaves.
+- **Scoring**: a tap counts when it's the right note name within half a beat of the written note. Notes turn green (on the pulse), amber (a bit early or late) or red (missed); wrong keys lower the score.
 - Key sounds are optional and off by default.
 - Works offline once loaded, and can be added to the home screen.
 

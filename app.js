@@ -72,7 +72,7 @@ async function openRead(lv){
   stopRun();
   if($("#read").hidden){ $("#home").hidden=true; $("#read").hidden=false; history.pushState({read:1},""); }
   const c=srCompose(kindOf(lv),String(Date.now())+Math.random()); R.bpm=bpmOf(lv);
-  R.piece={xml:c.xml,level:lv,hands:c.hands};
+  R.piece={xml:c.xml,level:lv};
   const n=today().reads.length;
   $("#rTitle").textContent=M.mode==="test"?`TEST · LEVEL ${lv}`:`READ ${Math.min(n+1,99)}${n<READS?`/${READS}`:""} · LEVEL ${lv}`;
   $("#rSub").textContent=` · ♩ = ${R.bpm} · ${SR_NAME[c.fifths]} major · ${SR_LEVELS[kindOf(lv)].name}`;
@@ -140,42 +140,34 @@ function follow(b){ const p=$("#paper"), target=Math.max(0,b.top-24); if(Math.ab
 
 /* ---------------- the keyboard ---------------- */
 const BLACK=new Set([1,3,6,8,10]);
-/* One octave per row, so the keys stay big enough for thumbs in portrait. The generator keeps each hand inside
-   an octave; each hand gets its own row (right hand above, left hand below), or a single row when both fit in one. */
-function octaveRow(lo,hi){ // 8 white keys (13 keys) holding lo..hi, starting on C when it can, then F or G
-  const pc=s=>((s%12)+12)%12, starts=[]; for(let s=hi-12;s<=lo;s++) if(!BLACK.has(pc(s))) starts.push(s);
-  const pref=s=>[0,5,7].indexOf(pc(s)), ok=starts.filter(s=>pref(s)>=0).sort((a,b)=>pref(a)-pref(b));
-  if(ok.length) return [ok[0],ok[0]+12]; if(starts.length) return [starts[0],starts[0]+12];
-  return [lo-1,hi+1]; } // an octave from a black key to a black key: add the white key either side
+/* One octave, C to B, for every piece, so the keys stay big enough for thumbs in portrait. A key stands for its
+   note in every octave on either clef: the C key plays any C, treble or bass. */
+const pcOf=m=>((m%12)+12)%12, LETTER=["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
 function buildKeyboard(){
-  const ms=R.evs.flatMap(e=>e.notes.map(n=>n.m)), all=ms.length?[Math.min(...ms),Math.max(...ms)]:[60,72];
-  const hs=R.piece.hands||{}, ranges=[hs.rh,hs.lh].filter(Boolean);
-  const rows=all[1]-all[0]<=12?[octaveRow(...all)]:ranges.length?ranges.map(r=>octaveRow(r[0],r[1])):[[all[0],all[1]]];
-  const whites=(a,b)=>{ let n=0; for(let m=a;m<=b;m++) if(!BLACK.has(m%12)) n++; return n; };
-  $("#kbs").innerHTML=rows.map(([a,b],ri)=>{ const n=whites(a,b), ww=100/n; let wi=0, h="";
-    for(let m=a;m<=b;m++){ if(BLACK.has(m%12)){ h+=`<button class="b" data-m="${m}" aria-label="${noteName(m)}" style="left:${(wi*ww-ww*.31).toFixed(3)}%;width:${(ww*.62).toFixed(3)}%"></button>`; }
-      else { h+=`<button class="w" data-m="${m}" aria-label="${noteName(m)}">${m%12===0||m===a?`<span class="${m===60?"mc":""}">${noteName(m)}</span>`:""}</button>`; wi++; } }
-    const tag=rows.length>1?`<em class="hand">${ri?"LH":"RH"}</em>`:"";
-    return `<div class="kb${rows.length>1?" two":""}">${tag}${h}</div>`; }).join("");
+  const ww=100/7; let wi=0, h="";
+  for(let pc=0;pc<12;pc++){ if(BLACK.has(pc)) h+=`<button class="b" data-pc="${pc}" aria-label="${LETTER[pc]}" style="left:${(wi*ww-ww*.31).toFixed(3)}%;width:${(ww*.62).toFixed(3)}%"></button>`;
+    else { h+=`<button class="w" data-pc="${pc}" aria-label="${LETTER[pc]}"><span>${LETTER[pc]}</span></button>`; wi++; } }
+  $("#kbs").innerHTML=`<div class="kb">${h}</div>`;
 }
 const noteName=m=>["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"][m%12]+(Math.floor(m/12)-1);
-function flashKey(m,cls){ for(const k of $$(`.kb [data-m="${m}"]`)){ k.classList.remove("ok","no"); void k.offsetWidth; k.classList.add(cls); clearTimeout(k._t); k._t=setTimeout(()=>k.classList.remove(cls),260); } }
+function flashKey(pc,cls){ for(const k of $$(`.kb [data-pc="${pc}"]`)){ k.classList.remove("ok","no"); void k.offsetWidth; k.classList.add(cls); clearTimeout(k._t); k._t=setTimeout(()=>k.classList.remove(cls),260); } }
 const held=new Map();
-$("#kbs").addEventListener("pointerdown",e=>{ const k=e.target.closest(".kb [data-m]"); if(!k) return; e.preventDefault();
-  const m=+k.dataset.m; held.set(e.pointerId,k); k.classList.add("down"); if(S.sound) tone(m); press(m); });
+$("#kbs").addEventListener("pointerdown",e=>{ const k=e.target.closest(".kb [data-pc]"); if(!k) return; e.preventDefault();
+  const pc=+k.dataset.pc; held.set(e.pointerId,k); k.classList.add("down"); if(S.sound) tone(60+pc); press(pc); });
 const lift=e=>{ const k=held.get(e.pointerId); if(k){ k.classList.remove("down"); held.delete(e.pointerId); } };
 for(const t of ["pointerup","pointercancel","pointerleave"]) $("#kbs").addEventListener(t,lift);
 $("#kbs").addEventListener("contextmenu",e=>e.preventDefault());
 
-/* A tap counts for the nearest unplayed written note of that pitch within half a beat; anything else is a wrong key. */
+/* A tap counts for the nearest onset within half a beat that has an unplayed note of that name, in any octave.
+   It plays every note of that name at that onset, so a C written in both hands (or in octaves) is one tap. */
 const nowQ=()=>(performance.now()-R.t0)*R.bpm/60000-countQ();
-function press(m){
+function press(pc){
   if(R.phase!=="count"&&R.phase!=="play") return;
   const q=nowQ(); let best=null, bd=1e9;
-  for(const ev of R.evs){ if(ev.q>q+W) break; const d=q-ev.q; if(Math.abs(d)>W) continue;
-    for(const n of ev.notes) if(!n.st&&n.m===m&&Math.abs(d)<bd){ best=n; bd=Math.abs(d); n._d=d; } }
-  if(best){ best.st=bd<=.25?"hit":"off"; flashKey(m,"ok"); paint(best); }
-  else { R.wrong++; flashKey(m,"no"); }
+  for(const ev of R.evs){ if(ev.q>q+W) break; const d=Math.abs(q-ev.q); if(d>W||d>=bd) continue;
+    if(ev.notes.some(n=>!n.st&&pcOf(n.m)===pc)){ best=ev; bd=d; } }
+  if(best){ const st=bd<=.25?"hit":"off"; for(const n of best.notes) if(!n.st&&pcOf(n.m)===pc){ n.st=st; paint(n); } flashKey(pc,"ok"); }
+  else { R.wrong++; flashKey(pc,"no"); }
   live();
 }
 function sweepMisses(q){ for(const ev of R.evs){ if(ev.q+W>=q) break; for(const n of ev.notes) if(!n.st){ n.st="miss"; paint(n); } } }
