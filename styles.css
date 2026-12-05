@@ -109,7 +109,7 @@ button{font:inherit;color:inherit;cursor:pointer;outline:none}
 .kb .b.ok{background:linear-gradient(to bottom,#34d399,#059669)}
 .kb .w.no{background:linear-gradient(to bottom,#fecaca,#f87171)}
 .kb .b.no{background:linear-gradient(to bottom,#f87171,#b91c1c)}
-.kb .w span{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;font-weight:900;color:#999;pointer-events:none}
+.kb .w span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:900;color:#999;pointer-events:none}
 .kb .w span.mc{color:var(--sky-deep)}
 .startbtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(70%,320px);margin:0;z-index:5}
 .startbtn:active{transform:translate(-50%,calc(-50% + 4px))}
